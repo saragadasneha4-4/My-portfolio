@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Weather Report</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #2193b0, #6dd5ed);
+            text-align: center;
+            padding: 40px 15px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 400px;
+            margin: auto;
+            box-shadow: 0 5px 20px #5555;
+        }
+
+        h1 {
+            color: #176b87;
+        }
+
+        input {
+            padding: 12px;
+            width: 65%;
+            border: 1px solid #aaa;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 12px;
+            background: #176b87;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0d4f68;
+        }
+
+        .weather {
+            margin-top: 25px;
+        }
+
+        .temperature {
+            font-size: 45px;
+            font-weight: bold;
+            color: #176b87;
+        }
+
+        .details {
+            background: #eaf7fc;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 10px;
+        }
+
+        #message {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌤 Weather Report</h1>
+
+    <p>Enter Your City Name</p>
+
+    <input type="text" id="city"
+           placeholder="Enter city name">
+
+    <button onclick="getWeather()">Search</button>
+
+    <p id="message"></p>
+
+    <div class="weather" id="result" hidden>
+
+        <h2 id="cityName"></h2>
+
+        <div id="icon" style="font-size:50px"></div>
+
+        <div class="temperature" id="temp"></div>
+
+        <h3 id="condition"></h3>
+
+        <div class="details">
+            💧 Humidity: <span id="humidity"></span>%
+        </div>
+
+        <div class="details">
+            💨 Wind Speed: <span id="wind"></span> km/h
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+async function getWeather() {
+
+    const city = document.getElementById("city").value.trim();
+    const message = document.getElementById("message");
+    const result = document.getElementById("result");
+
+    if (!city) {
+        message.innerText = "Please enter a city name!";
+        result.hidden = true;
+        return;
+    }
+
+    message.innerText = "Loading...";
+    result.hidden = true;
+
+    try {
+        const geoURL =
+          "https://geocoding-api.open-meteo.com/v1/search?name="
+          + encodeURIComponent(city) + "&count=1";
+
+        const geoResponse = await fetch(geoURL);
+        const geoData = await geoResponse.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+            throw new Error("City not found!");
+        }
+
+        const place = geoData.results[0];
+
+        const weatherURL =
+          `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code`;
+
+        const response = await fetch(weatherURL);
+        const data = await response.json();
+
+        const current = data.current;
+        const code = current.weather_code;
+
+        let condition = "Cloudy";
+        let icon = "☁️";
+
+        if (code === 0) {
+            condition = "Clear Sky";
+            icon = "☀️";
+        } else if ([1, 2].includes(code)) {
+            condition = "Partly Cloudy";
+            icon = "🌤️";
+        } else if (code === 3) {
+            condition = "Overcast";
+            icon = "☁️";
+        } else if ([45, 48].includes(code)) {
+            condition = "Foggy";
+            icon = "🌫️";
+        } else if (code >= 51 && code <= 67) {
+            condition = "Rainy";
+            icon = "🌧️";
+        } else if (code >= 71 && code <= 77) {
+            condition = "Snowy";
+            icon = "❄️";
+        } else if (code >= 80 && code <= 82) {
+            condition = "Rain Showers";
+            icon = "🌦️";
+        } else if (code >= 95) {
+            condition = "Thunderstorm";
+            icon = "⛈️";
+        }
+
+        document.getElementById("cityName").innerText =
+            place.name + ", " + (place.country || "");
+
+        document.getElementById("icon").innerText = icon;
+
+        document.getElementById("temp").innerText =
+            current.temperature_2m + " °C";
+
+        document.getElementById("condition").innerText = condition;
+
+        document.getElementById("humidity").innerText =
+            current.relative_humidity_2m;
+
+        document.getElementById("wind").innerText =
+            current.wind_speed_10m;
+
+        result.hidden = false;
+        message.innerText = "";
+
+    } catch (error) {
+        message.innerText = error.message ||
+            "Unable to get weather. Try again.";
+    }
+}
+</script>
+
+</body>
+</html>
